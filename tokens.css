@@ -1,0 +1,84 @@
+/* ═══════════════════════════════════════════════
+   PMHQ — Design Tokens & CSS Variables
+   Version: 1.0 | May 2026
+═══════════════════════════════════════════════ */
+
+:root {
+  /* ── Color Palette ── */
+  --dark:          #060A14;
+  --surface-0:     #0A0F1E;
+  --surface-1:     #0F1629;
+  --surface-2:     #141D35;
+  --surface-3:     #1A2540;
+  --surface-4:     #1F2D4A;
+
+  --border-subtle: rgba(0, 186, 242, 0.10);
+  --border-soft:   rgba(0, 186, 242, 0.20);
+  --border-medium: rgba(0, 186, 242, 0.35);
+  --border-bright: rgba(0, 186, 242, 0.60);
+
+  --text-primary:  #E8EDF8;
+  --text-secondary:#A8B5CC;
+  --text-muted:    #6A7A94;
+  --text-faint:    #3E4D63;
+
+  /* ── Brand Colors ── */
+  --cyan:    #00D9F5;
+  --blue:    #00BAF2;
+  --blue-dim: rgba(0, 186, 242, 0.15);
+  --blue-glow: rgba(0, 217, 245, 0.25);
+
+  /* ── Semantic Colors ── */
+  --green:      #00C896;
+  --green-dim:  rgba(0, 200, 150, 0.12);
+  --green-text: #00C896;
+
+  --orange:     #FF6B2B;
+  --orange-dim: rgba(255, 107, 43, 0.12);
+
+  --red:        #FF4057;
+  --red-dim:    rgba(255, 64, 87, 0.12);
+
+  --yellow:     #FFB800;
+  --yellow-dim: rgba(255, 184, 0, 0.12);
+
+  --purple:     #8B5CF6;
+  --purple-dim: rgba(139, 92, 246, 0.12);
+
+  /* ── Typography ── */
+  --font-display: 'Space Grotesk', 'DM Sans', sans-serif;
+  --font-body:    'DM Sans', system-ui, sans-serif;
+  --font-mono:    'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+
+  /* ── Spacing ── */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+  --space-8:  32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* ── Layout ── */
+  --sidebar-w: 240px;
+  --header-h:  60px;
+
+  /* ── Radius ── */
+  --r-sm:  6px;
+  --r-md:  10px;
+  --r-lg:  14px;
+  --r-xl:  20px;
+  --r-full: 9999px;
+
+  /* ── Shadows ── */
+  --shadow-card:  0 2px 16px rgba(0,0,0,0.4);
+  --shadow-modal: 0 24px 80px rgba(0,0,0,0.7);
+  --shadow-glow:  0 0 24px rgba(0,217,245,0.15);
+
+  /* ── Transitions ── */
+  --t-fast:   0.12s ease;
+  --t-normal: 0.22s ease;
+  --t-slow:   0.36s ease;
+}

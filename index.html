@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PMHQ — Product Manager HQ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <style>
+    /* ── Full-height flex shell ── */
+    html, body { height: 100%; overflow: hidden; }
+
+    .app-shell {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--dark);
+    }
+
+    /* ── LEFT SIDEBAR — resizable + collapsible ── */
+    #left-sidebar {
+      position: relative;
+      flex-shrink: 0;
+      width: 240px;
+      min-width: 48px;
+      max-width: 360px;
+      height: 100%;
+      background: var(--surface-1);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+      overflow: visible;
+    }
+
+    #left-sidebar.collapsed { width: 48px !important; }
+    #left-sidebar.collapsed .logo-text,
+    #left-sidebar.collapsed .nav-group-label,
+    #left-sidebar.collapsed .nav-badge,
+    #left-sidebar.collapsed .user-info,
+    #left-sidebar.collapsed .sidebar-nav .nav-item span:not(.nav-icon) { display: none !important; }
+    #left-sidebar.collapsed .sidebar-nav { padding: 12px 4px; }
+    #left-sidebar.collapsed .nav-item { justify-content: center; padding: 10px 0; gap: 0; }
+    #left-sidebar.collapsed .sidebar-logo { justify-content: center; padding: 0 8px; }
+    #left-sidebar.collapsed .sidebar-footer { padding: 8px 4px; }
+    #left-sidebar.collapsed .user-pill { justify-content: center; padding: 6px; }
+
+    /* Resize drag handle */
+    .panel-resize-handle {
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 5px;
+      cursor: col-resize;
+      z-index: 50;
+      transition: background 0.15s;
+    }
+    .panel-resize-handle:hover, .panel-resize-handle.is-dragging {
+      background: rgba(0,186,242,0.5);
+    }
+    #left-resize-handle { right: -2px; }
+    #right-resize-handle { left: -2px; }
+
+    /* Collapse toggle */
+    .collapse-btn {
+      position: absolute;
+      right: -13px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 22px; height: 22px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-soft);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      font-size: 10px;
+      color: var(--text-muted);
+      z-index: 60;
+      user-select: none;
+      transition: all 0.15s;
+    }
+    .collapse-btn:hover { background: var(--surface-4); color: var(--cyan); }
+
+    /* ── MAIN CONTENT ── */
+    .main-content {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .page-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    /* ── RIGHT PANEL — resizable ── */
+    #right-panel {
+      position: relative;
+      flex-shrink: 0;
+      width: 0;
+      min-width: 0;
+      max-width: 400px;
+      height: 100%;
+      background: var(--surface-1);
+      border-left: 1px solid var(--border-subtle);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: width 0.22s ease;
+    }
+    #right-panel.open { width: 260px; }
+
+    #right-panel-inner {
+      flex: 1;
+      min-width: 190px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── REPO STATUS BAR ── */
+    #repo-status-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 20px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    #repo-status-bar.show { display: flex; }
+
+    .progress-track {
+      flex: 1;
+      height: 3px;
+      background: var(--surface-4);
+      border-radius: 99px;
+      overflow: hidden;
+      display: none;
+    }
+    .progress-track.show { display: block; }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--blue), var(--cyan));
+      border-radius: 99px;
+      width: 0%;
+      transition: width 0.35s ease;
+    }
+
+    /* ── DOWNLOAD PROMPT ── */
+    .dl-prompt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 14px;
+      background: rgba(255,184,0,0.08);
+      border: 1px solid rgba(255,184,0,0.25);
+      border-radius: var(--r-md);
+      margin-bottom: 10px;
+      font-size: 12.5px;
+      animation: dlIn 0.2s ease;
+    }
+    @keyframes dlIn { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:translateY(0); } }
+
+    /* Kanban lock screen */
+    .jira-lock {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 65vh;
+      text-align: center;
+      gap: 14px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- ═══ LEFT SIDEBAR ═══ -->
+  <aside id="left-sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">⚡</div>
+      <div class="logo-text">PM<em>HQ</em></div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div>
+        <div class="nav-group-label">Workspace</div>
+        <div class="nav-group">
+          <div class="nav-item active" data-page="dashboard"><span class="nav-icon">🏠</span><span>Dashboard</span></div>
+          <div class="nav-item" data-page="repo"><span class="nav-icon">🔗</span><span>Repo Linking</span><span id="repo-nav-badge" class="nav-badge" style="display:none">!</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="nav-group-label">AI Operations</div>
+        <div class="nav-group">
+          <div class="nav-item" data-page="agents"><span class="nav-icon">🤖</span><span>AI Agents</span><span class="nav-badge" id="agents-badge">0</span></div>
+          <div class="nav-item" data-page="workflows"><span class="nav-icon">⚙️</span><span>Workflows</span><span class="nav-badge" id="wf-badge">0</span></div>
+          <div class="nav-item" data-page="skills"><span class="nav-icon">🧠</span><span>Skills Library</span></div>
+          <div class="nav-item" data-page="rules"><span class="nav-icon">⚡</span><span>Rules Engine</span></div>
+          <div class="nav-item" data-page="run"><span class="nav-icon">▶️</span><span>Run Console</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="nav-group-label">Intelligence</div>
+        <div class="nav-group">
+          <div class="nav-item" data-page="knowledge"><span class="nav-icon">📚</span><span>Knowledge Base</span><span class="nav-badge" id="kb-badge" style="display:none">0</span></div>
+          <div class="nav-item" data-page="newagent" style="background:linear-gradient(135deg,rgba(0,186,242,0.06),rgba(139,92,246,0.06));border:1px solid rgba(0,186,242,0.15);margin:2px 4px;border-radius:var(--r-sm);">
+            <span class="nav-icon">⚡</span><span>Agent Studio</span>
+            <span style="font-size:9px;padding:1px 5px;background:linear-gradient(90deg,var(--cyan),var(--purple));color:white;border-radius:10px;font-weight:700;white-space:nowrap;">NEW</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="nav-group-label">Integrations</div>
+        <div class="nav-group">
+          <div class="nav-item" data-page="mcp"><span class="nav-icon">🔌</span><span>MCP Servers</span><span class="nav-badge" id="mcp-badge">4</span></div>
+          <div class="nav-item" data-page="kanban" id="kanban-nav-item" style="display:none">
+            <span class="nav-icon">📋</span><span>Jira Kanban</span>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-pill">
+        <div class="user-avatar">MS</div>
+        <div class="user-info">
+          <div class="user-name">Mahendra Suyel</div>
+          <div class="user-role">Product Director</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-resize-handle" id="left-resize-handle"></div>
+    <div class="collapse-btn" id="sidebar-collapse-btn" title="Collapse sidebar">‹</div>
+  </aside>
+
+  <!-- ═══ MAIN CONTENT ═══ -->
+  <div class="main-content">
+
+    <!-- Topbar -->
+    <header class="topbar" style="flex-shrink:0;">
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-search">
+        <i class="fas fa-search search-icon"></i>
+        <input type="text" placeholder="Search agents, workflows..." id="global-search">
+      </div>
+      <div class="topbar-actions">
+        <!-- PRD v1.2: Unsynced changes badge + Sync to Folder button -->
+        <button class="btn btn-ghost btn-sm" id="sync-toolbar-btn" onclick="RepoSidebar.syncToFolder()"
+                style="display:none;gap:6px;border-color:rgba(0,186,242,0.4);color:var(--cyan);">
+          🔄 <span id="sync-unsaved-label">Sync</span>
+        </button>
+        <button class="btn btn-ghost btn-sm" id="repo-panel-btn" onclick="Layout.toggleRightPanel()" style="display:none;gap:6px;">
+          🗂 <span id="repo-panel-label">Files</span>
+        </button>
+        <button class="btn btn-primary btn-sm" onclick="UI.openModal('new-item-modal')">+ New</button>
+        <div class="icon-btn"><i class="fas fa-bell"></i><div class="notif-dot"></div></div>
+      </div>
+    </header>
+
+    <!-- Repo Status Bar -->
+    <div id="repo-status-bar">
+      <span id="rsb-icon">📂</span>
+      <span id="rsb-text" style="color:var(--text-secondary);flex:1;"></span>
+      <div class="progress-track" id="rsb-progress"><div class="progress-fill" id="rsb-fill"></div></div>
+      <span onclick="document.getElementById('repo-status-bar').classList.remove('show')"
+            style="cursor:pointer;color:var(--text-faint);font-size:11px;">✕</span>
+    </div>
+
+    <!-- Page scroll container -->
+    <div class="page-scroll">
+      <div class="page active" id="page-dashboard"></div>
+      <div class="page" id="page-repo"></div>
+      <div class="page" id="page-agents"></div>
+      <div class="page" id="page-workflows"></div>
+      <div class="page" id="page-skills"></div>
+      <div class="page" id="page-knowledge" style="padding:0;overflow:hidden;"></div>
+      <div class="page" id="page-newagent" style="padding:0;overflow:hidden;display:flex;flex-direction:column;"></div>
+      <div class="page" id="page-rules"></div>
+      <div class="page" id="page-run"></div>
+      <div class="page" id="page-mcp"></div>
+      <div class="page" id="page-kanban"></div>
+    </div>
+
+  </div>
+
+  <!-- ═══ RIGHT PANEL ═══ -->
+  <div id="right-panel">
+    <div class="panel-resize-handle" id="right-resize-handle"></div>
+    <div id="right-panel-inner"></div>
+  </div>
+
+</div>
+
+<!-- Global Modal -->
+<div class="modal-overlay" id="new-item-modal" onclick="UI.closeModalOnOutsideClick(event)">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header">
+      <div class="modal-title">Create New</div>
+      <button class="modal-close" onclick="UI.closeModal('new-item-modal')">✕</button>
+    </div>
+    <div class="grid-2" style="gap:10px;">
+      <div onclick="UI.closeModal('new-item-modal');Router.navigate('agents');setTimeout(AgentsPage.openEditor,200)"
+           style="background:var(--surface-3);border:1px solid var(--border-subtle);border-radius:var(--r-lg);padding:18px;text-align:center;cursor:pointer;transition:border-color 0.15s;"
+           onmouseenter="this.style.borderColor='var(--border-medium)'" onmouseleave="this.style.borderColor='var(--border-subtle)'">
+        <div style="font-size:28px;margin-bottom:8px;">🤖</div>
+        <div style="font-weight:700;font-size:13.5px;">Agent</div>
+        <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">Autonomous AI worker</div>
+      </div>
+      <div onclick="UI.closeModal('new-item-modal');Router.navigate('workflows');setTimeout(WorkflowsPage.showNewModal,200)"
+           style="background:var(--surface-3);border:1px solid var(--border-subtle);border-radius:var(--r-lg);padding:18px;text-align:center;cursor:pointer;transition:border-color 0.15s;"
+           onmouseenter="this.style.borderColor='var(--border-medium)'" onmouseleave="this.style.borderColor='var(--border-subtle)'">
+        <div style="font-size:28px;margin-bottom:8px;">⚙️</div>
+        <div style="font-weight:700;font-size:13.5px;">Workflow</div>
+        <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">Multi-step automation</div>
+      </div>
+      <div onclick="UI.closeModal('new-item-modal');Router.navigate('rules');setTimeout(RulesPage.showNewModal,200)"
+           style="background:var(--surface-3);border:1px solid var(--border-subtle);border-radius:var(--r-lg);padding:18px;text-align:center;cursor:pointer;transition:border-color 0.15s;"
+           onmouseenter="this.style.borderColor='var(--border-medium)'" onmouseleave="this.style.borderColor='var(--border-subtle)'">
+        <div style="font-size:28px;margin-bottom:8px;">⚡</div>
+        <div style="font-weight:700;font-size:13.5px;">Rule</div>
+        <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">Conditional logic</div>
+      </div>
+      <div onclick="UI.closeModal('new-item-modal');Router.navigate('mcp');setTimeout(MCPPage.showAddModal,200)"
+           style="background:var(--surface-3);border:1px solid var(--border-subtle);border-radius:var(--r-lg);padding:18px;text-align:center;cursor:pointer;transition:border-color 0.15s;"
+           onmouseenter="this.style.borderColor='var(--border-medium)'" onmouseleave="this.style.borderColor='var(--border-subtle)'">
+        <div style="font-size:28px;margin-bottom:8px;">🔌</div>
+        <div style="font-weight:700;font-size:13.5px;">MCP Server</div>
+        <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">External integration</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts -->
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/router.js"></script>
+<script src="pages/dashboard.js"></script>
+<script src="pages/agents.js"></script>
+<script src="pages/other-pages.js"></script>
+
+<script>
+'use strict';
+
+// ════════════════════════════════════════
+// LAYOUT — Resizable left + right panels
+// ════════════════════════════════════════
+const Layout = (() => {
+  let leftW = 240, rightW = 260, leftCollapsed = false;
+
+  function makeResizable(handleId, targetId, direction, minW, maxW, onResize) {
+    const handle = document.getElementById(handleId);
+    const target = document.getElementById(targetId);
+    if (!handle || !target) return;
+    let dragging = false, startX = 0, startW = 0;
+
+    handle.addEventListener('mousedown', e => {
+      e.preventDefault();
+      dragging = true; startX = e.clientX; startW = target.offsetWidth;
+      handle.classList.add('is-dragging');
+      document.body.style.cssText += ';cursor:col-resize!important;user-select:none!important';
+    });
+    document.addEventListener('mousemove', e => {
+      if (!dragging) return;
+      const delta = direction === 'right' ? e.clientX - startX : startX - e.clientX;
+      const newW = Math.max(minW, Math.min(maxW, startW + delta));
+      target.style.width = newW + 'px';
+      if (onResize) onResize(newW);
+    });
+    document.addEventListener('mouseup', () => {
+      if (!dragging) return;
+      dragging = false;
+      handle.classList.remove('is-dragging');
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    });
+  }
+
+  function initCollapseBtn() {
+    const btn = document.getElementById('sidebar-collapse-btn');
+    const sb = document.getElementById('left-sidebar');
+    if (!btn || !sb) return;
+    btn.addEventListener('click', () => {
+      leftCollapsed = !leftCollapsed;
+      sb.classList.toggle('collapsed', leftCollapsed);
+      sb.style.width = leftCollapsed ? '48px' : leftW + 'px';
+      btn.textContent = leftCollapsed ? '›' : '‹';
+      btn.title = leftCollapsed ? 'Expand sidebar' : 'Collapse sidebar';
+    });
+  }
+
+  function toggleRightPanel() {
+    const panel = document.getElementById('right-panel');
+    if (!panel) return;
+    const open = panel.classList.toggle('open');
+    if (open) { panel.style.width = rightW + 'px'; RepoSidebar.render(); }
+    else panel.style.width = '0';
+  }
+
+  function openRightPanel() {
+    const panel = document.getElementById('right-panel');
+    if (!panel || panel.classList.contains('open')) return;
+    panel.classList.add('open');
+    panel.style.width = rightW + 'px';
+    RepoSidebar.render();
+  }
+
+  function init() {
+    makeResizable('left-resize-handle', 'left-sidebar', 'right', 48, 360, w => {
+      leftW = w;
+      const sb = document.getElementById('left-sidebar');
+      if (w <= 60) { sb.classList.add('collapsed'); leftCollapsed = true; }
+      else { sb.classList.remove('collapsed'); leftCollapsed = false; }
+    });
+    makeResizable('right-resize-handle', 'right-panel', 'left', 180, 400, w => { rightW = w; });
+    initCollapseBtn();
+  }
+
+  return { init, toggleRightPanel, openRightPanel };
+})();
+
+// ════════════════════════════════════════
+// REPO STATUS BAR — live progress feedback
+// ════════════════════════════════════════
+const RepoStatusBar = {
+  show(icon, text, pct) {
+    const bar = document.getElementById('repo-status-bar');
+    if (!bar) return;
+    bar.classList.add('show');
+    document.getElementById('rsb-icon').textContent = icon;
+    document.getElementById('rsb-text').textContent = text;
+    const prog = document.getElementById('rsb-progress');
+    if (pct !== undefined) {
+      prog.classList.add('show');
+      document.getElementById('rsb-fill').style.width = pct + '%';
+    } else {
+      prog.classList.remove('show');
+    }
+  },
+  hide(delay = 2500) {
+    setTimeout(() => {
+      document.getElementById('repo-status-bar')?.classList.remove('show');
+    }, delay);
+  },
+  run(steps) {
+    // steps: [{icon, text, pct, delay}]
+    steps.forEach(s => setTimeout(() => this.show(s.icon, s.text, s.pct), s.delay || 0));
+  }
+};
+
+window.Layout = Layout;
+window.RepoStatusBar = RepoStatusBar;
+
+// ════════════════════════════════════════
+// APP INIT
+// ════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+
+  Layout.init();
+
+  Router.register('dashboard', DashboardPage.init);
+  Router.register('repo', RepoPage.init);
+  Router.register('agents', AgentsPage.init);
+  Router.register('workflows', WorkflowsPage.init);
+  Router.register('skills', SkillsPage.init);
+  Router.register('knowledge', KnowledgePage.init);
+  Router.register('newagent', NewAgentStudio.init);
+  Router.register('rules', RulesPage.init);
+  Router.register('run', RunConsolePage.init);
+  Router.register('mcp', MCPPage.init);
+  Router.register('kanban', KanbanPage.init);
+
+  RepoSidebar.init();
+  Router.init();
+
+  // Badge + UI sync
+  function syncUI() {
+    const stats = Store.getStats();
+    const s = Store.getState();
+    const g = id => document.getElementById(id);
+
+    if (g('agents-badge')) g('agents-badge').textContent = stats.activeAgents;
+    if (g('wf-badge'))     g('wf-badge').textContent = stats.activeWorkflows;
+    if (g('mcp-badge'))    g('mcp-badge').textContent = stats.connectedMCP;
+
+    // Kanban nav: only when Jira MCP connected
+    const jiraOn = s.mcpServers.some(m => /jira/i.test(m.name) && m.status === 'connected');
+    const kNav = g('kanban-nav-item');
+    if (kNav) kNav.style.display = jiraOn ? 'flex' : 'none';
+
+    // Files panel button
+    const btn = g('repo-panel-btn');
+    const hasFiles = s.repoLinked || stats.pmhqFileCount > 0;
+    if (btn) {
+      btn.style.display = hasFiles ? 'inline-flex' : 'none';
+      const lbl = g('repo-panel-label');
+      if (lbl) lbl.textContent = stats.pmhqFileCount > 0 ? `Files (${stats.pmhqFileCount})` : 'Files';
+    }
+
+    // PRD v1.2: Unsynced changes toolbar badge
+    const syncBtn = g('sync-toolbar-btn');
+    const unsyncedCount = s.unsyncedChanges || 0;
+    if (syncBtn) {
+      syncBtn.style.display = unsyncedCount > 0 ? 'inline-flex' : 'none';
+      const syncLbl = g('sync-unsaved-label');
+      if (syncLbl) syncLbl.textContent = unsyncedCount > 0 ? `Sync (${unsyncedCount} unsaved)` : 'Sync';
+    }
+
+    // KB badge
+    const kbBadge = g('kb-badge');
+    const kbCount = (s.knowledgeBases || []).length;
+    if (kbBadge) {
+      kbBadge.style.display = kbCount > 0 ? 'inline-flex' : 'none';
+      kbBadge.textContent = kbCount;
+    }
+  }
+
+  Store.subscribe((event) => {
+    syncUI();
+    if (['pmhq_files_updated','repo_linked','repo_unlinked','mcp_connected','mcp_disconnected',
+         'mcp_credentials_saved','mcp_disabled','mcp_imported','sync_complete',
+         'quicksetup_updated','workspace_folder_linked'].includes(event)) {
+      RepoSidebar.render();
+    }
+  });
+
+  syncUI();
+
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); document.getElementById('global-search')?.focus(); }
+    if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+  });
+});
+</script>
+</body>
+</html>
